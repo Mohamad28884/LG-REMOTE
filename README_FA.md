@@ -52,3 +52,26 @@
 - `models`: کلیدهای کنترل و پروفایل‌های LG.
 - `settings`: تنظیمات محلی که در Activity با SharedPreferences ذخیره می‌شوند.
 - `app/src/test`: تست‌های واحد JVM.
+
+## انتخاب ظاهر و زبان
+
+از تنظیمات داخل برنامه می‌توان زبان نوشته‌های دکمه‌ها را بین فارسی و انگلیسی تغییر داد. پنج رنگ‌بندی و سه شکل کلید (بیضی، گوشه‌گرد و دایره‌ای) در دسترس است. انتخاب‌ها روی گوشی ذخیره می‌شوند. آیکون صفحهٔ اصلی گوشی نیز با نماد کنترل تلویزیون طراحی شده است.
+
+## ساخت APK و AAB امضاشده برای انتشار
+
+کلید امضای انتشار را خودتان بسازید و نسخهٔ پشتیبان آن را در محل امن نگه دارید. کلید را در مخزن GitHub بارگذاری نکنید و آن را در چت نفرستید. نمونهٔ ساخت کلید با `keytool`:
+
+```bash
+keytool -genkeypair -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias lgremote
+```
+
+در GitHub، مسیر **Settings → Secrets and variables → Actions → New repository secret** را باز کنید و این Secretها را بسازید:
+
+- `ANDROID_KEYSTORE_BASE64`: خروجی Base64 فایل keystore؛ در Linux/macOS با `base64 -w 0 upload-keystore.jks` تولید می‌شود. در macOS که `-w` ندارد، از `base64 upload-keystore.jks | tr -d '\n'` استفاده کنید.
+- `ANDROID_KEYSTORE_PASSWORD`: گذرواژهٔ keystore.
+- `ANDROID_KEY_ALIAS`: در فرمان نمونه `lgremote` است.
+- `ANDROID_KEY_PASSWORD`: گذرواژهٔ کلید.
+
+سپس در **Actions** گردش‌کار **Build signed release** را با **Run workflow** اجرا کنید. فایل‌های `app-release.apk` و `app-release.aab` امضاشده در بخش **Artifacts** قرار می‌گیرند. کلید امضا را در چند محل امن پشتیبان‌گیری کنید؛ برای به‌روزرسانی برنامه در Google Play باید نسخه‌های آینده را با همان کلید یا زنجیرهٔ کلید مورد تأیید Play امضا کنید. از دست‌دادن کلید می‌تواند انتشار به‌روزرسانی را مختل کند.
+
+این ساخت، فایل انتشار امضاشده تولید می‌کند؛ انتشار در Google Play یا تکمیل فرم‌های انتشار به‌صورت خودکار انجام نمی‌شود.
