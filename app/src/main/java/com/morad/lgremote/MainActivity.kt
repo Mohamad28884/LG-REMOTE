@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 MaterialTheme(colorScheme = darkColorScheme(background = look.screen, surface = look.panel, primary = look.accent)) {
                     Surface(Modifier.fillMaxSize(), color = look.screen) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Header(english) { showSettings = true }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RemoteButton(if (english) "POWER" else "پاور", "⏻", PowerRed, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.POWER, english) { message = it } }
@@ -108,10 +108,10 @@ class MainActivity : ComponentActivity() {
                                     RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
                                     RemoteButton(if (english) "SETTINGS" else "تنظیمات", "⚙", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showSettings = true }
                                 }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                    ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.width(60.dp)) { send(transmitter, profile, it, english) { message = it } }
-                                    DirectionPad(english, Modifier.weight(1f).widthIn(max = 190.dp), onKey = { key -> send(transmitter, profile, key, english) { message = it } })
-                                    ControlGroup(if (english) "CH" else "کانال", RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, Modifier.width(60.dp)) { send(transmitter, profile, it, english) { message = it } }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.weight(.27f)) { send(transmitter, profile, it, english) { message = it } }
+                                    DirectionPad(english, Modifier.weight(.46f).widthIn(max = 176.dp), onKey = { key -> send(transmitter, profile, key, english) { message = it } })
+                                    ControlGroup(if (english) "CH" else "کانال", RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, Modifier.weight(.27f)) { send(transmitter, profile, it, english) { message = it } }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     val keys = listOf(RemoteKey.BACK, RemoteKey.MENU, RemoteKey.EXIT, RemoteKey.GUIDE, RemoteKey.INFO)
@@ -264,9 +264,9 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 }
 
 @Composable private fun ArrowControlButton(arrow: String, sign: String, look: RemoteLook, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(12.dp)).background(Brush.verticalGradient(listOf(look.keyTop, look.keyBottom))).border(1.dp, look.rim.copy(alpha = .8f), RoundedCornerShape(12.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(arrow, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 16.sp)
-        Text(sign, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, lineHeight = 12.sp)
+    Column(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(look.keyTop, look.keyBottom))).border(1.dp, look.rim.copy(alpha = .8f), RoundedCornerShape(14.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(arrow, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
+        Text(sign, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp)
     }
 }
 
