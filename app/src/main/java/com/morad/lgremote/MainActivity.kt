@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -55,10 +56,13 @@ data class RemoteLook(
     val accent: Color,
     val keyTop: Color,
     val keyBottom: Color,
-    val rim: Color
+    val rim: Color,
+    val screen: Color = Night,
+    val panel: Color = Panel
 )
 
 private val Looks = listOf(
+    RemoteLook("black", "مشکی کامل", "Pure black", Color(0xFFE6003D), Color(0xFF25272A), Color(0xFF08090B), Color(0xFF565B63), Color(0xFF000000), Color(0xFF08090B)),
     RemoteLook("silver", "نقره‌ای کلاسیک", "Classic silver", Color(0xFFE6003D), Color(0xFF414447), Color(0xFF111315), Color(0xFFD6D8DA)),
     RemoteLook("blue", "آبی یخی", "Ice blue", Color(0xFF55B9FF), Color(0xFF273A4A), Color(0xFF0C141B), Color(0xFFB8D7EB)),
     RemoteLook("teal", "فیروزه‌ای", "Teal", Color(0xFF37D3C0), Color(0xFF21413F), Color(0xFF0A1717), Color(0xFFB8E6DE)),
@@ -67,85 +71,76 @@ private val Looks = listOf(
 )
 
 private data class Appearance(val look: RemoteLook, val shape: KeyShape)
-private val LocalAppearance = compositionLocalOf { Appearance(Looks.first(), KeyShape.PILL) }
+private val LocalAppearance = compositionLocalOf { Appearance(Looks.first(), KeyShape.ROUNDED) }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
+        window.decorView.systemUiVisibility = 0
         val transmitter = IrTransmitter(this)
         val prefs = getSharedPreferences("remote-settings", MODE_PRIVATE)
         setContent {
             var profile by remember { mutableStateOf(LgProfiles.available.firstOrNull { it.id == prefs.getString("profile", "") } ?: LgProfiles.classic) }
             var english by remember { mutableStateOf(prefs.getBoolean("english", false)) }
-            var look by remember { mutableStateOf(Looks.firstOrNull { it.id == prefs.getString("look", "silver") } ?: Looks.first()) }
-            var keyShape by remember { mutableStateOf(runCatching { KeyShape.valueOf(prefs.getString("key-shape", "PILL") ?: "PILL") }.getOrDefault(KeyShape.PILL)) }
+            val mockupMigrationDone = prefs.getBoolean("digital-mockup-v1", false)
+            var look by remember { mutableStateOf(if (mockupMigrationDone) Looks.firstOrNull { it.id == prefs.getString("look", "black") } ?: Looks.first() else Looks.first()) }
+            var keyShape by remember { mutableStateOf(if (mockupMigrationDone) runCatching { KeyShape.valueOf(prefs.getString("key-shape", "ROUNDED") ?: "ROUNDED") }.getOrDefault(KeyShape.ROUNDED) else KeyShape.ROUNDED) }
             var showSettings by remember { mutableStateOf(false) }
             var message by remember { mutableStateOf<String?>(null) }
+            LaunchedEffect(Unit) {
+                if (!mockupMigrationDone) prefs.edit().putString("look", "black").putString("key-shape", "ROUNDED").putBoolean("digital-mockup-v1", true).apply()
+            }
             val appearance = Appearance(look, keyShape)
             CompositionLocalProvider(LocalAppearance provides appearance) {
-                MaterialTheme(colorScheme = darkColorScheme(background = Night, surface = Panel, primary = look.accent)) {
-                    Surface(Modifier.fillMaxSize(), color = Night) {
-                        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Header(english, profile.displayName) { showSettings = true }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                RemoteButton(if (english) "POWER" else "پاور", "⏻", PowerRed, Modifier.weight(1.2f), minHeight = 46.dp) { send(transmitter, profile, RemoteKey.POWER, english) { message = it } }
-                                RemoteButton(if (english) "MUTE" else "بی‌صدا", "◖", look.keyBottom, Modifier.weight(1f), minHeight = 46.dp) { send(transmitter, profile, RemoteKey.MUTE, english) { message = it } }
-                                RemoteButton(if (english) "INPUT" else "ورودی", "⇥", look.keyBottom, Modifier.weight(1f), minHeight = 46.dp) { send(transmitter, profile, RemoteKey.INPUT, english) { message = it } }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 40.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
-                                RemoteButton(if (english) "SETTINGS" else "تنظیمات", "⚙", look.keyBottom, Modifier.weight(1f), minHeight = 40.dp) { showSettings = true }
-                            }
-                            SectionTitle(if (english) "NAVIGATION" else "جهت‌نما", english)
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.width(56.dp)) { send(transmitter, profile, it, english) { message = it } }
-                                    DirectionPad(english, Modifier.weight(1f), onKey = { key -> send(transmitter, profile, key, english) { message = it } })
-                                    ControlGroup(if (english) "CH" else "کانال", RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, Modifier.width(56.dp)) { send(transmitter, profile, it, english) { message = it } }
+                MaterialTheme(colorScheme = darkColorScheme(background = look.screen, surface = look.panel, primary = look.accent)) {
+                    Surface(Modifier.fillMaxSize(), color = look.screen) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Header(english) { showSettings = true }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    RemoteButton(if (english) "POWER" else "پاور", "⏻", PowerRed, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.POWER, english) { message = it } }
+                                    RemoteButton(if (english) "MUTE" else "بی‌صدا", "mute", look.keyBottom, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.MUTE, english) { message = it } }
+                                    RemoteButton(if (english) "INPUT" else "ورودی", "input", look.keyBottom, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.INPUT, english) { message = it } }
                                 }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                listOf(RemoteKey.BACK, RemoteKey.MENU, RemoteKey.EXIT, RemoteKey.GUIDE, RemoteKey.INFO).forEach { key ->
-                                    val label = when (key) {
-                                        RemoteKey.BACK -> if (english) "BACK" else "بازگشت"
-                                        RemoteKey.MENU -> if (english) "MENU" else "منو"
-                                        RemoteKey.EXIT -> if (english) "EXIT" else "خروج"
-                                        RemoteKey.GUIDE -> if (english) "GUIDE" else "راهنما"
-                                        else -> if (english) "INFO" else "اطلاعات"
-                                    }
-                                    RemoteButton(label, if (key == RemoteKey.BACK) "↶" else null, look.keyBottom, Modifier.weight(1f), minHeight = 38.dp, compact = true) { send(transmitter, profile, key, english) { message = it } }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
+                                    RemoteButton(if (english) "SETTINGS" else "تنظیمات", "⚙", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showSettings = true }
                                 }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                listOf(RemoteKey.PREVIOUS, RemoteKey.PLAY, RemoteKey.PAUSE, RemoteKey.STOP, RemoteKey.NEXT).forEach { key ->
-                                    val (icon, text) = when (key) {
-                                        RemoteKey.PREVIOUS -> "⏮" to if (english) "PREV" else "قبلی"
-                                        RemoteKey.PLAY -> "▶" to if (english) "PLAY" else "پخش"
-                                        RemoteKey.PAUSE -> "Ⅱ" to if (english) "PAUSE" else "مکث"
-                                        RemoteKey.STOP -> "■" to if (english) "STOP" else "توقف"
-                                        else -> "⏭" to if (english) "NEXT" else "بعدی"
-                                    }
-                                    RemoteButton(text, icon, look.keyBottom, Modifier.weight(1f), minHeight = 40.dp, compact = true) { send(transmitter, profile, key, english) { message = it } }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                    ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.width(60.dp)) { send(transmitter, profile, it, english) { message = it } }
+                                    DirectionPad(english, Modifier.weight(1f).widthIn(max = 190.dp), onKey = { key -> send(transmitter, profile, key, english) { message = it } })
+                                    ControlGroup(if (english) "CH" else "کانال", RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, Modifier.width(60.dp)) { send(transmitter, profile, it, english) { message = it } }
                                 }
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                listOf(Color(0xFFE94B59) to RemoteKey.RED, Color(0xFF25B96F) to RemoteKey.GREEN, Color(0xFFFFC247) to RemoteKey.YELLOW, Color(0xFF4688F5) to RemoteKey.BLUE).forEach { (color, key) ->
-                                    val label = when (key) {
-                                        RemoteKey.RED -> if (english) "RED" else "قرمز"
-                                        RemoteKey.GREEN -> if (english) "GREEN" else "سبز"
-                                        RemoteKey.YELLOW -> if (english) "YELLOW" else "زرد"
-                                        else -> if (english) "BLUE" else "آبی"
-                                    }
-                                    Box(Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(50)).background(color).border(1.dp, Silver, RoundedCornerShape(50)).clickable { send(transmitter, profile, key, english) { message = it } }, contentAlignment = Alignment.Center) {
-                                        Text(label, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    val keys = listOf(RemoteKey.BACK, RemoteKey.MENU, RemoteKey.EXIT, RemoteKey.GUIDE, RemoteKey.INFO)
+                                    val labels = if (english) listOf("BACK", "MENU", "EXIT", "GUIDE", "INFO") else listOf("بازگشت", "منو", "خروج", "راهنما", "اطلاعات")
+                                    val icons = listOf("↶", "☰", "exit", "?", "i")
+                                    keys.forEachIndexed { index, key ->
+                                        RemoteButton(labels[index], icons[index], look.keyBottom, Modifier.weight(1f), minHeight = 62.dp, compact = true) { send(transmitter, profile, key, english) { message = it } }
                                     }
                                 }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    listOf(RemoteKey.PREVIOUS to "⏮", RemoteKey.PLAY to "▶", RemoteKey.PAUSE to "Ⅱ", RemoteKey.STOP to "■", RemoteKey.NEXT to "⏭").forEach { (key, icon) ->
+                                        RemoteButton("", icon, look.keyBottom, Modifier.weight(1f), minHeight = 48.dp, compact = true) { send(transmitter, profile, key, english) { message = it } }
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(Color(0xFFE94B59) to RemoteKey.RED, Color(0xFF25B96F) to RemoteKey.GREEN, Color(0xFFFFC247) to RemoteKey.YELLOW, Color(0xFF4688F5) to RemoteKey.BLUE).forEach { (color, key) ->
+                                        Box(Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(12.dp)).background(color).border(1.dp, color.copy(alpha = .75f), RoundedCornerShape(12.dp)).clickable { send(transmitter, profile, key, english) { message = it } }) {}
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(look.panel).border(1.dp, Color(0xFF282A2D), RoundedCornerShape(18.dp)).padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                    Text("◉", color = if (transmitter.hasEmitter()) look.accent else Color(0xFFFFA66B), fontSize = 16.sp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(if (transmitter.hasEmitter()) (if (english) "IR blaster ready · Offline" else "فرستندهٔ IR آماده · آفلاین") else (if (english) "No IR blaster detected" else "فرستندهٔ IR پیدا نشد"), color = MutedText, fontSize = 11.sp, textAlign = TextAlign.Center)
+                                }
                             }
-                            Text(if (transmitter.hasEmitter()) (if (english) "IR ready · Offline" else "فرستندهٔ IR آماده · آفلاین") else (if (english) "No IR blaster detected" else "فرستندهٔ IR پیدا نشد"), color = if (transmitter.hasEmitter()) look.accent else Color(0xFFFFA66B), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         }
                     }
                     if (showSettings) AlertDialog(
-                        onDismissRequest = { showSettings = false }, containerColor = Panel,
+                        onDismissRequest = { showSettings = false }, containerColor = look.panel,
                         title = { Text(if (english) "Remote settings" else "تنظیمات کنترل", color = Color.White) },
                         text = {
                             Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
@@ -158,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                     Text("English", color = Color.White)
                                 }
                                 Spacer(Modifier.height(8.dp))
-                                Text(if (english) "Key color" else "رنگ کلیدها", color = MutedText)
+                                Text(if (english) "Color and background" else "رنگ کلیدها و پس‌زمینه", color = MutedText)
                                 Looks.forEach { option ->
                                     Row(Modifier.fillMaxWidth().clickable { look = option; prefs.edit().putString("look", option.id).apply() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                         RadioButton(selected = look.id == option.id, onClick = { look = option; prefs.edit().putString("look", option.id).apply() })
@@ -194,7 +189,7 @@ class MainActivity : ComponentActivity() {
                         confirmButton = { TextButton(onClick = { showSettings = false }) { Text(if (english) "Done" else "تمام", color = look.accent) } }
                     )
                     message?.let { text ->
-                        AlertDialog(onDismissRequest = { message = null }, containerColor = Panel,
+                        AlertDialog(onDismissRequest = { message = null }, containerColor = look.panel,
                             title = { Text(if (english) "Infrared status" else "وضعیت مادون‌قرمز", color = Color.White) },
                             text = { Text(text, color = MutedText) },
                             confirmButton = { TextButton(onClick = { message = null }) { Text(if (english) "OK" else "باشه", color = look.accent) } })
@@ -215,23 +210,22 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     }
 }
 
-@Composable private fun Header(english: Boolean, profile: String, settings: () -> Unit) {
-    val look = LocalAppearance.current.look
+@Composable private fun Header(english: Boolean, settings: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).background(PowerRed, CircleShape).border(1.dp, Color(0xFFFF829E), CircleShape), contentAlignment = Alignment.Center) {
-                Text("LG", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            Box(Modifier.size(48.dp).background(PowerRed, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(37.dp).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("LG", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+                }
             }
-            Spacer(Modifier.width(11.dp))
-            Column {
-                Text("LG", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                Text("Life’s Good", color = MutedText, fontSize = 10.sp)
-                Text(if (english) "Infrared Remote" else "کنترل مادون‌قرمز", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(profile, color = MutedText, fontSize = 11.sp)
+            Spacer(Modifier.width(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(if (english) "LG Infrared Remote" else "کنترل مادون‌قرمز", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(if (english) "Offline" else "آفلاین", color = MutedText, fontSize = 12.sp)
             }
         }
-        Box(Modifier.size(46.dp).background(Panel, CircleShape).border(1.dp, look.rim.copy(alpha = .8f), CircleShape).clickable(onClick = settings), contentAlignment = Alignment.Center) {
-            Text("⚙", color = Color.White, fontSize = 21.sp)
+        Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = settings), contentAlignment = Alignment.Center) {
+            Text("⋮", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -255,10 +249,8 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 }
 
 @Composable private fun PadKey(label: String, modifier: Modifier, key: RemoteKey, onKey: (RemoteKey) -> Unit) {
-    val appearance = LocalAppearance.current
-    val shape = keyShape(appearance.shape)
-    Box(modifier.size(42.dp).clip(shape).background(Brush.verticalGradient(listOf(appearance.look.keyTop, appearance.look.keyBottom)), shape).border(1.dp, appearance.look.rim.copy(alpha = .9f), shape).clickable { onKey(key) }, contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    Box(modifier.size(40.dp).clip(CircleShape).clickable { onKey(key) }, contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -287,8 +279,13 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     val fill = if (isPower) Brush.verticalGradient(listOf(Color(0xFFFF415E), Color(0xFFB4002E))) else Brush.verticalGradient(listOf(appearance.look.keyTop, color))
     Box(modifier.heightIn(min = minHeight).scale(scale).clip(shape).background(fill, shape).border(BorderStroke(1.dp, appearance.look.rim.copy(alpha = .95f)), shape).clickable { pressed = true; onClick(); pressed = false }, contentAlignment = Alignment.Center) {
         Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (isPower) PowerGlyph() else if (symbol != null) Text(symbol, color = Color.White, fontSize = if (compact) 17.sp else 22.sp, fontWeight = FontWeight.Bold)
-            Text(label, color = Color.White, fontSize = if (compact) 8.sp else 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 11.sp)
+            if (isPower) PowerGlyph()
+            else if (symbol == "mute") MuteGlyph()
+            else if (symbol == "input") InputGlyph(exit = false)
+            else if (symbol == "exit") InputGlyph(exit = true)
+            else if (symbol == "?" || symbol == "i") CircleGlyph(symbol.orEmpty())
+            else if (symbol != null) Text(symbol, color = Color.White, fontSize = if (compact) 19.sp else 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            if (label.isNotBlank()) Text(label, color = Color.White, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 11.sp)
         }
     }
 }
@@ -298,6 +295,49 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
         val stroke = 2.4.dp.toPx()
         drawArc(Color.White, 135f, 270f, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke, cap = StrokeCap.Round))
         drawLine(Color.White, Offset(size.width / 2f, stroke / 2f), Offset(size.width / 2f, size.height * .53f), strokeWidth = stroke, cap = StrokeCap.Round)
+    }
+}
+
+@Composable private fun MuteGlyph() {
+    Canvas(Modifier.size(23.dp)) {
+        val stroke = 2.dp.toPx()
+        val speaker = Path().apply {
+            moveTo(size.width * .08f, size.height * .38f)
+            lineTo(size.width * .34f, size.height * .38f)
+            lineTo(size.width * .62f, size.height * .16f)
+            lineTo(size.width * .62f, size.height * .84f)
+            lineTo(size.width * .34f, size.height * .62f)
+            lineTo(size.width * .08f, size.height * .62f)
+            close()
+        }
+        drawPath(speaker, Color.White, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawLine(Color.White, Offset(size.width * .73f, size.height * .35f), Offset(size.width * .96f, size.height * .65f), stroke, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(size.width * .96f, size.height * .35f), Offset(size.width * .73f, size.height * .65f), stroke, cap = StrokeCap.Round)
+    }
+}
+
+@Composable private fun InputGlyph(exit: Boolean) {
+    Canvas(Modifier.size(24.dp)) {
+        val stroke = 2.dp.toPx()
+        val left = size.width * .42f
+        val right = size.width * .94f
+        val top = size.height * .16f
+        val bottom = size.height * .84f
+        drawLine(Color.White, Offset(left, top), Offset(right, top), stroke, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(right, top), Offset(right, bottom), stroke, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(right, bottom), Offset(left, bottom), stroke, cap = StrokeCap.Round)
+        val startX = if (exit) size.width * .70f else size.width * .12f
+        val endX = if (exit) size.width * .12f else size.width * .70f
+        drawLine(Color.White, Offset(startX, size.height * .5f), Offset(endX, size.height * .5f), stroke, cap = StrokeCap.Round)
+        val direction = if (exit) -1f else 1f
+        drawLine(Color.White, Offset(endX, size.height * .5f), Offset(endX - direction * size.width * .18f, size.height * .32f), stroke, cap = StrokeCap.Round)
+        drawLine(Color.White, Offset(endX, size.height * .5f), Offset(endX - direction * size.width * .18f, size.height * .68f), stroke, cap = StrokeCap.Round)
+    }
+}
+
+@Composable private fun CircleGlyph(mark: String) {
+    Box(Modifier.size(22.dp).border(1.7.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Text(mark, color = Color.White, fontSize = if (mark == "i") 14.sp else 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
