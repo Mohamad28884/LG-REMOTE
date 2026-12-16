@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,7 +18,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -27,11 +31,12 @@ import com.morad.lgremote.models.LgProfiles
 import com.morad.lgremote.models.LgRemoteProfile
 import com.morad.lgremote.models.RemoteKey
 
-private val Night = Color(0xFF080D18)
-private val Panel = Color(0xFF121B2B)
-private val KeyColor = Color(0xFF202C40)
-private val Accent = Color(0xFF48D7C4)
-private val MutedText = Color(0xFF9AA9BF)
+private val Night = Color(0xFF030405)
+private val Panel = Color(0xFF111315)
+private val KeyColor = Color(0xFF17191B)
+private val Accent = Color(0xFFE6003D)
+private val MutedText = Color(0xFFB7BCC1)
+private val Silver = Color(0xFFBFC3C7)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -117,27 +122,38 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 
 @Composable private fun Header(english: Boolean, profile: String, settings: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text("LG", color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp); Text(if (english) "Infrared Remote" else "کنترل مادون‌قرمز", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(profile, color = MutedText, fontSize = 12.sp) }
-        Box(Modifier.size(46.dp).background(Panel, CircleShape).clickable(onClick = settings), contentAlignment = Alignment.Center) { Text("⚙", color = Color.White, fontSize = 21.sp) }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(52.dp).background(Accent, CircleShape).border(1.dp, Color(0xFFFF829E), CircleShape), contentAlignment = Alignment.Center) {
+                Text("LG", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text("LG", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                Text("Life’s Good", color = MutedText, fontSize = 10.sp)
+                Text(if (english) "Infrared Remote" else "کنترل مادون‌قرمز", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(profile, color = MutedText, fontSize = 11.sp)
+            }
+        }
+        Box(Modifier.size(46.dp).background(Panel, CircleShape).border(1.dp, Silver.copy(alpha = .7f), CircleShape).clickable(onClick = settings), contentAlignment = Alignment.Center) { Text("⚙", color = Color.White, fontSize = 21.sp) }
     }
 }
 
 @Composable private fun SectionTitle(text: String, english: Boolean) { Text(text, color = MutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.fillMaxWidth(), textAlign = if (english) TextAlign.Start else TextAlign.End) }
 
 @Composable private fun DirectionPad(english: Boolean, onKey: (RemoteKey) -> Unit) {
-    Box(Modifier.size(246.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(178.dp).background(Color(0xFF172235), CircleShape))
+        Box(Modifier.size(246.dp).background(Brush.verticalGradient(listOf(Color(0xFF282A2C), Color(0xFF090A0B))), CircleShape).border(1.5.dp, Silver, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(178.dp).background(Brush.verticalGradient(listOf(Color(0xFF17191B), Color(0xFF050606))), CircleShape))
         PadKey("▲", Modifier.align(Alignment.TopCenter).padding(top = 10.dp), RemoteKey.UP, onKey)
         PadKey("▼", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), RemoteKey.DOWN, onKey)
         PadKey("◀", Modifier.align(Alignment.CenterStart).padding(start = 10.dp), RemoteKey.LEFT, onKey)
         PadKey("▶", Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), RemoteKey.RIGHT, onKey)
-        Box(Modifier.size(76.dp).background(Accent, CircleShape).clickable { onKey(RemoteKey.OK) }, contentAlignment = Alignment.Center) { Text(if (english) "OK" else "تأیید", color = Night, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
+        Box(Modifier.size(76.dp).background(Accent, CircleShape).border(1.dp, Color(0xFFFF9BAD), CircleShape).clickable { onKey(RemoteKey.OK) }, contentAlignment = Alignment.Center) { Text(if (english) "OK" else "تأیید", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp) }
     }
 }
-@Composable private fun PadKey(label: String, modifier: Modifier, key: RemoteKey, onKey: (RemoteKey) -> Unit) { Box(modifier.size(60.dp).background(KeyColor, CircleShape).clickable { onKey(key) }, contentAlignment = Alignment.Center) { Text(label, color = Color.White, fontSize = 18.sp) } }
+@Composable private fun PadKey(label: String, modifier: Modifier, key: RemoteKey, onKey: (RemoteKey) -> Unit) { Box(modifier.size(60.dp).background(Brush.verticalGradient(listOf(Color(0xFF343638), KeyColor)), CircleShape).border(1.dp, Silver.copy(alpha = .8f), CircleShape).clickable { onKey(key) }, contentAlignment = Alignment.Center) { Text(label, color = Color.White, fontSize = 18.sp) } }
 
 @Composable private fun ControlGroup(title: String, keys: List<Pair<String, RemoteKey>>, english: Boolean, modifier: Modifier, send: (RemoteKey) -> Unit) {
-    Column(modifier.background(Panel, RoundedCornerShape(20.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.background(Brush.verticalGradient(listOf(Color(0xFF242628), Color(0xFF090A0B))), RoundedCornerShape(24.dp)).border(1.dp, Silver.copy(alpha = .85f), RoundedCornerShape(24.dp)).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, color = MutedText, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(10.dp))
         keys.forEach { (label, key) -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,9 +166,12 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 @Composable private fun RemoteButton(label: String, symbol: String?, color: Color, modifier: Modifier = Modifier, minHeight: androidx.compose.ui.unit.Dp = 52.dp, compact: Boolean = false, onClick: () -> Unit) {
     var pressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (pressed) .94f else 1f, label = "button-scale")
-    Surface(modifier = modifier.heightIn(min = minHeight).scale(scale).clickable { pressed = true; onClick(); pressed = false }, shape = RoundedCornerShape(if (compact) 13.dp else 18.dp), color = color, shadowElevation = 5.dp) {
+    val shape = RoundedCornerShape(percent = if (compact) 50 else 22)
+    val isPower = symbol == "⏻"
+    val fill = if (isPower) Brush.verticalGradient(listOf(Color(0xFFFF415E), Color(0xFFB4002E))) else Brush.verticalGradient(listOf(Color(0xFF3B3D3F), color))
+    Box(modifier.heightIn(min = minHeight).scale(scale).clip(shape).background(fill).border(BorderStroke(1.dp, Silver.copy(alpha = .9f)), shape).clickable { pressed = true; onClick(); pressed = false }, contentAlignment = Alignment.Center) {
         Column(Modifier.padding(horizontal = 5.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (symbol != null) Text(symbol, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (symbol != null) Text(symbol, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(label, color = Color.White, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 12.sp)
         }
     }
