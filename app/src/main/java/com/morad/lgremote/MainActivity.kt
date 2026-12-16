@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                 MaterialTheme(colorScheme = darkColorScheme(background = look.screen, surface = look.panel, primary = look.accent)) {
                     Surface(Modifier.fillMaxSize(), color = look.screen) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
                                 Header(english) { showSettings = true }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RemoteButton(if (english) "POWER" else "پاور", "⏻", PowerRed, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.POWER, english) { message = it } }
