@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -111,7 +112,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                     RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
-                                    RemoteButton(if (english) "123" else "اعداد", "123", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showChannelPad = true }
+                                    RemoteButton("NUMPAD", "numpad", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showChannelPad = true }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.weight(.27f)) { send(transmitter, profile, it, english) { message = it } }
@@ -276,7 +277,7 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 }
 
 @Composable private fun KeypadDigit(label: String, look: RemoteLook, onClick: () -> Unit) {
-    Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(look.keyTop, look.keyBottom))).border(1.dp, look.rim, RoundedCornerShape(14.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(64.dp).shadow(6.dp, RoundedCornerShape(14.dp), clip = false).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(Color(0xFF595C63), look.keyTop, look.keyBottom, Color(0xFF050608))).border(1.5.dp, Color(0xFF828690), RoundedCornerShape(14.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -307,27 +308,27 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 
 @Composable private fun DirectionPad(english: Boolean, modifier: Modifier = Modifier, onKey: (RemoteKey) -> Unit) {
     val look = LocalAppearance.current.look
-    Box(modifier.aspectRatio(1f).background(Brush.verticalGradient(listOf(Color(0xFF282A2C), Color(0xFF090A0B))), CircleShape).border(1.5.dp, look.rim, CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxSize(.72f).background(Brush.verticalGradient(listOf(Color(0xFF17191B), Color(0xFF050606))), CircleShape))
+    Box(modifier.aspectRatio(1f).shadow(12.dp, CircleShape, clip = false).background(Brush.verticalGradient(listOf(Color(0xFF5D6067), Color(0xFF24262B), Color(0xFF08090B))), CircleShape).border(2.dp, Color(0xFFB9193C), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(.72f).background(Brush.verticalGradient(listOf(Color(0xFF292B30), Color(0xFF08090B))), CircleShape).border(1.dp, Color(0xFF383B41), CircleShape))
         PadKey("▲", Modifier.align(Alignment.TopCenter).padding(top = 4.dp), RemoteKey.UP, onKey)
         PadKey("▼", Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp), RemoteKey.DOWN, onKey)
         PadKey("◀", Modifier.align(Alignment.CenterStart).padding(start = 4.dp), RemoteKey.LEFT, onKey)
         PadKey("▶", Modifier.align(Alignment.CenterEnd).padding(end = 4.dp), RemoteKey.RIGHT, onKey)
-        Box(Modifier.size(58.dp).background(look.accent, CircleShape).border(1.dp, look.rim, CircleShape).clickable { onKey(RemoteKey.OK) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(58.dp).shadow(8.dp, CircleShape, clip = false).background(Brush.verticalGradient(listOf(Color(0xFFFF637A), Color(0xFFE6003D), Color(0xFF990028))), CircleShape).border(2.dp, Color(0xFFFF506E), CircleShape).clickable { onKey(RemoteKey.OK) }, contentAlignment = Alignment.Center) {
             Text(if (english) "OK" else "تأیید", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
         }
     }
 }
 
 @Composable private fun PadKey(label: String, modifier: Modifier, key: RemoteKey, onKey: (RemoteKey) -> Unit) {
-    Box(modifier.size(40.dp).clip(CircleShape).clickable { onKey(key) }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(42.dp).shadow(4.dp, CircleShape, clip = false).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFF5B5E65), Color(0xFF222429), Color(0xFF08090B))), CircleShape).border(1.dp, Color(0xFF777B84), CircleShape).clickable { onKey(key) }, contentAlignment = Alignment.Center) {
         Text(label, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable private fun ControlGroup(title: String, upKey: RemoteKey, downKey: RemoteKey, modifier: Modifier, send: (RemoteKey) -> Unit) {
     val look = LocalAppearance.current.look
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFF242628), Color(0xFF090A0B)))).border(1.dp, look.rim.copy(alpha = .85f), RoundedCornerShape(18.dp)).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Column(modifier.shadow(7.dp, RoundedCornerShape(18.dp), clip = false).clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFF4A4D54), Color(0xFF202227), Color(0xFF060709)))).border(1.5.dp, Color(0xFF747983), RoundedCornerShape(18.dp)).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         ArrowControlButton("▲", "+", look) { send(upKey) }
         Text(title, color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, lineHeight = 12.sp)
         ArrowControlButton("▼", "−", look) { send(downKey) }
@@ -335,7 +336,7 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 }
 
 @Composable private fun ArrowControlButton(arrow: String, sign: String, look: RemoteLook, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(look.keyTop, look.keyBottom))).border(1.dp, look.rim.copy(alpha = .8f), RoundedCornerShape(14.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxWidth().height(64.dp).shadow(6.dp, RoundedCornerShape(14.dp), clip = false).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(Color(0xFF5D6067), look.keyTop, look.keyBottom, Color(0xFF050608)))).border(1.5.dp, Color(0xFF8A8E96), RoundedCornerShape(14.dp)).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(arrow, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp)
         Text(sign, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 17.sp)
     }
@@ -347,16 +348,28 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     val scale by animateFloatAsState(if (pressed) .94f else 1f, label = "button-scale")
     val shape = keyShape(appearance.shape)
     val isPower = symbol == "⏻"
-    val fill = if (isPower) Brush.verticalGradient(listOf(Color(0xFFFF415E), Color(0xFFB4002E))) else Brush.verticalGradient(listOf(appearance.look.keyTop, color))
-    Box(modifier.heightIn(min = minHeight).scale(scale).clip(shape).background(fill, shape).border(BorderStroke(1.dp, appearance.look.rim.copy(alpha = .95f)), shape).clickable { pressed = true; onClick(); pressed = false }, contentAlignment = Alignment.Center) {
+    val fill = if (isPower) Brush.verticalGradient(listOf(Color(0xFFFF788A), Color(0xFFFF1747), Color(0xFFB0002C), Color(0xFF71001D))) else Brush.verticalGradient(listOf(Color(0xFF575A61), appearance.look.keyTop, color, appearance.look.keyBottom, Color(0xFF050608)))
+    Box(modifier.heightIn(min = minHeight).scale(scale).shadow(9.dp, shape, clip = false).clip(shape).background(fill, shape).border(BorderStroke(if (isPower) 1.6.dp else 1.4.dp, if (isPower) Color(0xFFFF637B) else Color(0xFF858992)), shape).clickable { pressed = true; onClick(); pressed = false }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(1.5.dp).align(Alignment.TopCenter).background(Color.White.copy(alpha = if (isPower) .42f else .30f)))
         Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (isPower) PowerGlyph()
             else if (symbol == "mute") MuteGlyph()
             else if (symbol == "input") InputGlyph(exit = false)
             else if (symbol == "exit") InputGlyph(exit = true)
             else if (symbol == "?" || symbol == "i") CircleGlyph(symbol.orEmpty())
+            else if (symbol == "numpad") NumpadGlyph()
             else if (symbol != null) Text(symbol, color = Color.White, fontSize = if (compact) 19.sp else 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             if (label.isNotBlank()) Text(label, color = Color.White, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 11.sp)
+        }
+    }
+}
+
+@Composable private fun NumpadGlyph() {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        repeat(2) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(3) { Box(Modifier.size(6.dp).background(Color.White, CircleShape)) }
+            }
         }
     }
 }

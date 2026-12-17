@@ -1,4 +1,4 @@
-# LG Infrared Remote
+# Remote Control Pro 1.1.0
 
 Offline Android remote-control starter project written in Kotlin and Jetpack Compose. It uses Android `ConsumerIrManager`; no network permission or network connection is used.
 
