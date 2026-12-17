@@ -1,4 +1,4 @@
-name: Build signed Remote Control Pro v1.1.1
+name: Build signed Remote Control Pro v1.1.2
 
 on:
   workflow_dispatch:
@@ -65,7 +65,7 @@ jobs:
       - name: Upload signed release files
         uses: actions/upload-artifact@v4
         with:
-          name: Remote-Control-Pro-v1.1.1-signed-release
+          name: Remote-Control-Pro-v1.1.2-signed-release
           path: |
             app/build/outputs/apk/release/app-release.apk
             app/build/outputs/bundle/release/app-release.aab
