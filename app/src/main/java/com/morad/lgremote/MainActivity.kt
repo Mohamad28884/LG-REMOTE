@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -35,6 +36,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.morad.lgremote.infrared.IrResult
 import com.morad.lgremote.infrared.IrTransmitter
 import com.morad.lgremote.models.LgProfiles
@@ -88,7 +91,9 @@ class MainActivity : ComponentActivity() {
             var look by remember { mutableStateOf(if (mockupMigrationDone) Looks.firstOrNull { it.id == prefs.getString("look", "black") } ?: Looks.first() else Looks.first()) }
             var keyShape by remember { mutableStateOf(if (mockupMigrationDone) runCatching { KeyShape.valueOf(prefs.getString("key-shape", "ROUNDED") ?: "ROUNDED") }.getOrDefault(KeyShape.ROUNDED) else KeyShape.ROUNDED) }
             var showSettings by remember { mutableStateOf(false) }
+            var showChannelPad by remember { mutableStateOf(false) }
             var message by remember { mutableStateOf<String?>(null) }
+            val scope = rememberCoroutineScope()
             LaunchedEffect(Unit) {
                 if (!mockupMigrationDone) prefs.edit().putString("look", "black").putString("key-shape", "ROUNDED").putBoolean("digital-mockup-v1", true).apply()
             }
@@ -98,7 +103,7 @@ class MainActivity : ComponentActivity() {
                     Surface(Modifier.fillMaxSize(), color = look.screen) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
-                                Header(english) { showSettings = true }
+                                Header(english, profile) { showSettings = true }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RemoteButton(if (english) "POWER" else "پاور", "⏻", PowerRed, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.POWER, english) { message = it } }
                                     RemoteButton(if (english) "MUTE" else "بی‌صدا", "mute", look.keyBottom, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.MUTE, english) { message = it } }
@@ -106,7 +111,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                     RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
-                                    RemoteButton(if (english) "SETTINGS" else "تنظیمات", "⚙", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showSettings = true }
+                                    RemoteButton(if (english) "123" else "اعداد", "123", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showChannelPad = true }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.weight(.27f)) { send(transmitter, profile, it, english) { message = it } }
@@ -176,17 +181,38 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                Text(if (english) "TV profile" else "پروفایل تلویزیون", color = MutedText)
+                                Text(if (english) "TV brand" else "برند تلویزیون", color = MutedText)
                                 LgProfiles.available.forEach { item ->
-                                    Row(Modifier.fillMaxWidth().clickable { profile = item; prefs.edit().putString("profile", item.id).apply() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(Modifier.fillMaxWidth().clickable { profile = item; prefs.edit().putString("profile", item.id).apply() }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                         RadioButton(selected = profile.id == item.id, onClick = { profile = item; prefs.edit().putString("profile", item.id).apply() })
-                                        Text(item.displayName, color = Color.White)
+                                        Text(if (english) item.displayNameEn else item.displayName, color = Color.White, fontSize = 14.sp)
                                     }
                                 }
-                                Text(if (english) "IR code compatibility varies by TV model." else "سازگاری کدهای IR به مدل تلویزیون بستگی دارد.", color = MutedText, fontSize = 12.sp)
+                                Text(
+                                    if (profile.codes.isNotEmpty()) {
+                                        profile.compatibilityNote ?: if (english) "IR profile loaded. Compatibility can still vary by TV generation." else "پروفایل IR بارگذاری شد؛ سازگاری ممکن است با نسل تلویزیون فرق کند."
+                                    } else {
+                                        if (english) "Brand selected, but verified IR codes are not available yet. Buttons will not transmit." else "برند انتخاب شد؛ اما کد IR تأییدشده هنوز موجود نیست و دکمه‌ها فرمان نمی‌فرستند."
+                                    },
+                                    color = if (profile.codes.isNotEmpty()) MutedText else Color(0xFFFFB36B), fontSize = 12.sp
+                                )
                             }
                         },
                         confirmButton = { TextButton(onClick = { showSettings = false }) { Text(if (english) "Done" else "تمام", color = look.accent) } }
+                    )
+                    if (showChannelPad) ChannelNumberPad(
+                        english = english,
+                        onSubmit = { digits ->
+                            showChannelPad = false
+                            scope.launch {
+                                digits.forEach { char ->
+                                    val key = RemoteKey.valueOf("DIGIT_$char")
+                                    send(transmitter, profile, key, english) { message = it }
+                                    delay(140)
+                                }
+                            }
+                        },
+                        onClose = { showChannelPad = false }
                     )
                     message?.let { text ->
                         AlertDialog(onDismissRequest = { message = null }, containerColor = look.panel,
@@ -201,6 +227,10 @@ class MainActivity : ComponentActivity() {
 }
 
 private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, english: Boolean, report: (String) -> Unit) {
+    if (profile.codes.isEmpty()) {
+        report(if (english) "${profile.displayName}: verified IR codes are not configured yet. No command was sent." else "برای ${profile.displayName} هنوز کد IR تأییدشده ثبت نشده است؛ فرمانی ارسال نشد.")
+        return
+    }
     when (val result = tx.send(profile, key)) {
         IrResult.Sent -> Unit
         IrResult.NoEmitter -> report(if (english) "This phone does not report an IR transmitter. A compatible IR blaster is required." else "این گوشی فرستندهٔ IR ندارد. برای کنترل به گوشی دارای IR Blaster نیاز است.")
@@ -210,18 +240,59 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     }
 }
 
-@Composable private fun Header(english: Boolean, settings: () -> Unit) {
+@Composable private fun ChannelNumberPad(english: Boolean, onSubmit: (String) -> Unit, onClose: () -> Unit) {
+    val look = LocalAppearance.current.look
+    var entered by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = look.panel,
+        title = { Text(if (english) "Enter channel" else "شمارهٔ کانال", color = Color.White) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(entered.ifEmpty { "—" }, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                (1..3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        (1..3).forEach { column ->
+                            val digit = (row - 1) * 3 + column
+                            KeypadDigit(digit.toString(), look) {
+                                if (entered.length < 4) entered += digit.toString()
+                            }
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KeypadDigit("⌫", look) { entered = entered.dropLast(1) }
+                    KeypadDigit("0", look) {
+                        if (entered.length < 4) entered += "0"
+                    }
+                    KeypadDigit("C", look) { entered = "" }
+                }
+                Text(if (english) "Enter a number, then tap Tune." else "شماره را وارد کنید و سپس «تغییر کانال» را بزنید.", color = MutedText, fontSize = 11.sp, textAlign = TextAlign.Center)
+            }
+        },
+        confirmButton = { TextButton(onClick = { if (entered.isNotEmpty()) onSubmit(entered) }, enabled = entered.isNotEmpty()) { Text(if (english) "Tune" else "تغییر کانال", color = look.accent) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(if (english) "Cancel" else "لغو", color = MutedText) } }
+    )
+}
+
+@Composable private fun KeypadDigit(label: String, look: RemoteLook, onClick: () -> Unit) {
+    Box(Modifier.size(64.dp).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(look.keyTop, look.keyBottom))).border(1.dp, look.rim, RoundedCornerShape(14.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable private fun Header(english: Boolean, profile: LgRemoteProfile, settings: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).background(PowerRed, CircleShape), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(37.dp).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("LG", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp)
+                Text(profile.badge, color = Color.White, fontSize = if (profile.badge.length > 2) 9.sp else 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.5).sp)
                 }
             }
             Spacer(Modifier.width(14.dp))
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(if (english) "LG Infrared Remote" else "کنترل مادون‌قرمز", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(if (english) "Offline" else "آفلاین", color = MutedText, fontSize = 12.sp)
+                Text(if (english) "${profile.displayNameEn} Remote" else "کنترل ${profile.displayName}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (profile.codes.isNotEmpty()) (if (english) "IR · Offline" else "مادون‌قرمز · آفلاین") else (if (english) "IR codes pending" else "کد IR در انتظار تأیید"), color = if (profile.codes.isNotEmpty()) MutedText else Color(0xFFFFB36B), fontSize = 11.sp)
             }
         }
         Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = settings), contentAlignment = Alignment.Center) {
@@ -257,8 +328,8 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 @Composable private fun ControlGroup(title: String, upKey: RemoteKey, downKey: RemoteKey, modifier: Modifier, send: (RemoteKey) -> Unit) {
     val look = LocalAppearance.current.look
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(Brush.verticalGradient(listOf(Color(0xFF242628), Color(0xFF090A0B)))).border(1.dp, look.rim.copy(alpha = .85f), RoundedCornerShape(18.dp)).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = MutedText, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
         ArrowControlButton("▲", "+", look) { send(upKey) }
+        Text(title, color = MutedText, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, lineHeight = 12.sp)
         ArrowControlButton("▼", "−", look) { send(downKey) }
     }
 }

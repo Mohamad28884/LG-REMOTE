@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.ConsumerIrManager
 import com.morad.lgremote.models.LgRemoteProfile
+import com.morad.lgremote.models.RemoteProtocol
 import com.morad.lgremote.models.RemoteKey
 import com.morad.lgremote.protocols.LgNecProtocol
+import com.morad.lgremote.protocols.SamsungProtocol
 
 sealed interface IrResult {
     data object Sent : IrResult
@@ -29,7 +31,11 @@ class IrTransmitter(context: Context) {
             catch (e: RuntimeException) { return IrResult.Failure(e.message ?: "Unable to read IR frequencies") }
         if (!supported) return IrResult.UnsupportedFrequency
         return try {
-            ir.transmit(profile.carrierHz, LgNecProtocol.encode(code))
+            val frame = when (profile.protocol) {
+                RemoteProtocol.LG_NEC -> LgNecProtocol.encode(code)
+                RemoteProtocol.SAMSUNG -> SamsungProtocol.encode(code)
+            }
+            ir.transmit(profile.carrierHz, frame)
             IrResult.Sent
         } catch (e: RuntimeException) {
             IrResult.Failure(e.message ?: "IR transmission failed")
