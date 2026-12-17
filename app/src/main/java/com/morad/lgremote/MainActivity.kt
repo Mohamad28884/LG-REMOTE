@@ -277,7 +277,7 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 }
 
 @Composable private fun KeypadDigit(label: String, look: RemoteLook, onClick: () -> Unit) {
-    Box(Modifier.size(64.dp).shadow(6.dp, RoundedCornerShape(14.dp), clip = false).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(Color(0xFF595C63), look.keyTop, look.keyBottom, Color(0xFF050608))).border(1.5.dp, Color(0xFF828690), RoundedCornerShape(14.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(64.dp).shadow(6.dp, RoundedCornerShape(14.dp), clip = false).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(Color(0xFF595C63), look.keyTop, look.keyBottom, Color(0xFF050608)))).border(1.5.dp, Color(0xFF828690), RoundedCornerShape(14.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
