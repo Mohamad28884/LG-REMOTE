@@ -291,7 +291,21 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).background(PowerRed, CircleShape), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(37.dp).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Text(profile.badge, color = Color.White, fontSize = if (profile.badge.length > 2) 9.sp else 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.5).sp)
+                    Text(
+                        profile.badge,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp),
+                        color = Color.White,
+                        fontSize = when {
+                            profile.badge.length == 1 -> 20.sp
+                            profile.badge.length == 2 -> 17.sp
+                            else -> 13.sp
+                        },
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-.6).sp,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        lineHeight = 20.sp
+                    )
                 }
             }
             Spacer(Modifier.width(14.dp))

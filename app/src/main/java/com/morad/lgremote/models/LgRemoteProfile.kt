@@ -40,7 +40,7 @@ object LgProfiles {
         RemoteKey.DIGIT_4 to 0x20DF28D7, RemoteKey.DIGIT_5 to 0x20DFA857,
         RemoteKey.DIGIT_6 to 0x20DF6897, RemoteKey.DIGIT_7 to 0x20DFE817,
         RemoteKey.DIGIT_8 to 0x20DF18E7, RemoteKey.DIGIT_9 to 0x20DF9867
-    ), displayNameEn = "LG")
+    ), badge = "LG", displayNameEn = "LG")
 
     // Samsung32 codes captured from a physical Samsung TV remote (2016 set).
     // This is a baseline profile, not a guarantee for every Samsung generation or Bluetooth Smart Remote.
