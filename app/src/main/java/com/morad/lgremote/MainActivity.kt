@@ -111,8 +111,8 @@ class MainActivity : ComponentActivity() {
                                     RemoteButton(if (english) "INPUT" else "ورودی", "input", look.keyBottom, Modifier.weight(1f), minHeight = 62.dp) { send(transmitter, profile, RemoteKey.INPUT, english) { message = it } }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                    RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
-                                    RemoteButton("NUMPAD", "numpad", look.keyBottom, Modifier.weight(1f), minHeight = 52.dp) { showChannelPad = true }
+                                    RemoteButton(if (english) "HOME" else "خانه", "⌂", look.keyBottom, Modifier.weight(1f), minHeight = 66.dp) { send(transmitter, profile, RemoteKey.HOME, english) { message = it } }
+                                    RemoteButton("NUMPAD", "numpad", look.keyBottom, Modifier.weight(1f), minHeight = 66.dp) { showChannelPad = true }
                                 }
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                     ControlGroup(if (english) "VOL" else "صدا", RemoteKey.VOL_UP, RemoteKey.VOL_DOWN, Modifier.weight(.27f)) { send(transmitter, profile, it, english) { message = it } }
@@ -251,19 +251,20 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(entered.ifEmpty { "—" }, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                val phoneLetters = mapOf(2 to "ABC", 3 to "DEF", 4 to "GHI", 5 to "JKL", 6 to "MNO", 7 to "PQRS", 8 to "TUV", 9 to "WXYZ", 0 to "+")
                 (1..3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         (1..3).forEach { column ->
                             val digit = (row - 1) * 3 + column
-                            KeypadDigit(digit.toString(), look) {
+                            KeypadDigit(digit.toString(), look, phoneLetters[digit]) {
                                 if (entered.length < 4) entered += digit.toString()
                             }
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KeypadDigit("⌫", look) { entered = entered.dropLast(1) }
-                    KeypadDigit("0", look) {
+                    KeypadDigit("0", look, phoneLetters[0]) {
                         if (entered.length < 4) entered += "0"
                     }
                     KeypadDigit("C", look) { entered = "" }
@@ -276,9 +277,12 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     )
 }
 
-@Composable private fun KeypadDigit(label: String, look: RemoteLook, onClick: () -> Unit) {
-    Box(Modifier.size(64.dp).shadow(6.dp, RoundedCornerShape(14.dp), clip = false).clip(RoundedCornerShape(14.dp)).background(Brush.verticalGradient(listOf(Color(0xFF595C63), look.keyTop, look.keyBottom, Color(0xFF050608)))).border(1.5.dp, Color(0xFF828690), RoundedCornerShape(14.dp)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+@Composable private fun KeypadDigit(label: String, look: RemoteLook, sublabel: String? = null, onClick: () -> Unit) {
+    Box(Modifier.size(68.dp).shadow(7.dp, CircleShape, clip = false).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFF666970), look.keyTop, look.keyBottom, Color(0xFF050608))), CircleShape).border(1.5.dp, Color(0xFF8A8E96), CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(label, color = Color.White, fontSize = if (label.length == 1 && label[0].isDigit()) 25.sp else 20.sp, fontWeight = FontWeight.Medium, lineHeight = 27.sp)
+            if (!sublabel.isNullOrBlank()) Text(sublabel, color = Color(0xFFD2D4D8), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp, lineHeight = 9.sp)
+        }
     }
 }
 
@@ -321,8 +325,8 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
 }
 
 @Composable private fun PadKey(label: String, modifier: Modifier, key: RemoteKey, onKey: (RemoteKey) -> Unit) {
-    Box(modifier.size(42.dp).shadow(4.dp, CircleShape, clip = false).clip(CircleShape).background(Brush.verticalGradient(listOf(Color(0xFF5B5E65), Color(0xFF222429), Color(0xFF08090B))), CircleShape).border(1.dp, Color(0xFF777B84), CircleShape).clickable { onKey(key) }, contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+    Box(modifier.size(52.dp).clickable { onKey(key) }, contentAlignment = Alignment.Center) {
+        Text(label, color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -349,7 +353,8 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     val shape = keyShape(appearance.shape)
     val isPower = symbol == "⏻"
     val fill = if (isPower) Brush.verticalGradient(listOf(Color(0xFFFF788A), Color(0xFFFF1747), Color(0xFFB0002C), Color(0xFF71001D))) else Brush.verticalGradient(listOf(Color(0xFF575A61), appearance.look.keyTop, color, appearance.look.keyBottom, Color(0xFF050608)))
-    Box(modifier.heightIn(min = minHeight).scale(scale).shadow(9.dp, shape, clip = false).clip(shape).background(fill, shape).border(BorderStroke(if (isPower) 1.6.dp else 1.4.dp, if (isPower) Color(0xFFFF637B) else Color(0xFF858992)), shape).clickable { pressed = true; onClick(); pressed = false }, contentAlignment = Alignment.Center) {
+    Box(modifier.height(minHeight).scale(scale).shadow(if (isPower) 12.dp else 9.dp, shape, clip = false, ambientColor = if (isPower) Color(0xFF9C002A) else Color.Black, spotColor = if (isPower) Color(0xFFFF1747) else Color.Black).clip(shape).background(fill, shape).border(BorderStroke(if (isPower) 2.dp else 1.4.dp, if (isPower) Color(0xFFFF637B) else Color(0xFF858992)), shape).clickable { pressed = true; onClick(); pressed = false }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().padding(2.dp).border(BorderStroke(.7.dp, Color.White.copy(alpha = if (isPower) .26f else .14f)), shape))
         Box(Modifier.fillMaxWidth().height(1.5.dp).align(Alignment.TopCenter).background(Color.White.copy(alpha = if (isPower) .42f else .30f)))
         Column(Modifier.padding(horizontal = 4.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             if (isPower) PowerGlyph()
@@ -368,15 +373,15 @@ private fun send(tx: IrTransmitter, profile: LgRemoteProfile, key: RemoteKey, en
     Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         repeat(2) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(3) { Box(Modifier.size(6.dp).background(Color.White, CircleShape)) }
+                repeat(3) { Box(Modifier.size(7.dp).background(Color.White, CircleShape)) }
             }
         }
     }
 }
 
 @Composable private fun PowerGlyph() {
-    Canvas(Modifier.size(20.dp)) {
-        val stroke = 2.4.dp.toPx()
+    Canvas(Modifier.size(28.dp)) {
+        val stroke = 3.2.dp.toPx()
         drawArc(Color.White, 135f, 270f, false, Offset(stroke, stroke), Size(size.width - 2 * stroke, size.height - 2 * stroke), style = Stroke(stroke, cap = StrokeCap.Round))
         drawLine(Color.White, Offset(size.width / 2f, stroke / 2f), Offset(size.width / 2f, size.height * .53f), strokeWidth = stroke, cap = StrokeCap.Round)
     }
